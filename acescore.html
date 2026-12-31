@@ -84,7 +84,7 @@ body.det #detPane{display:flex;position:fixed;inset:0;z-index:5}
 @media (prefers-reduced-motion:reduce){.cat::after{animation:none}}
 /* Challenger: riquadro giallo pieno, senza lucentezza e senza bagliore. */
 .cat.cC::after{content:none}
-.bar .yrs{gap:6px}.yrs .chip{flex:1 1 0;justify-content:center;padding:0}
+.bar .yrs{gap:6px}.yrs .chip{flex:1 0 auto;min-width:calc(53px*var(--fs));justify-content:center;padding:0 6px}
 .bar{position:relative;z-index:4}
 .wh{flex:1;min-width:0}
 .wh p{margin:0;font-size:calc(12.5px*var(--fs));font-weight:600;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2803,7 +2803,7 @@ function evLocs(ev){const a=(ev.venue&&(ev.venue.displayName||ev.venue.fullName)
    della settimana prima nella stessa citta (Queen's e Wimbledon, entrambi a Londra): vince chi corrisponde meglio. */
 function calMatch(ev){const s=Date.parse(ev.date),e=Date.parse(ev.endDate)||s;if(!s)return null;
   const hay=nrm((ev.name||'')+' '+(ev._loc||'')),slam=ev.major===true||T_SLAM.test(ev.name||'');let best=null,bs=0;
-  for(const t of CAL){if(!t.y||t.ch||t.o||t.sm>e+864e5||t.em<s-864e5)continue;const byN=!!t.nk&&hay.includes(t.nk),byC=hay.includes(t.k);
+  for(const t of CAL){if(!t.y||t.ch||t.o||t.h||t.sm>e+864e5||t.em<s-864e5)continue;const byN=!!t.nk&&hay.includes(t.nk),byC=hay.includes(t.k);
     if(!byN&&!byC&&!(slam&&t.cat==='S'))continue;const ov=Math.min(e,t.em)-Math.max(s,t.sm);
     const sc=(byN?8:0)+(byC?4:0)+((t.cat==='S')===slam?6:0)+(ov>0?1+Math.min(ov/864e5,20)/40:0);if(sc>bs){bs=sc;best=t}}
   return best}
@@ -2881,7 +2881,7 @@ async function srv(path){const c=new AbortController(),t=setTimeout(()=>c.abort(
   try{const r=await fetch(SRV+path,{signal:c.signal,cache:'no-store'});const j=await r.json().catch(()=>null);
     if(!r.ok||!j)throw Object.assign(new Error((j&&j.testo)||'HTTP '+r.status),{codice:j&&j.errore,testo:j&&j.testo});return j}finally{clearTimeout(t)}}
 const aId=t=>'a:'+t.s+':'+t.k+':'+t.cat;
-const calId=t=>t.o?'o:'+t.o:t.ch?chId(t):aId(t);
+const calId=t=>t.o?'o:'+t.o:t.h?'h:'+t.h:t.ch?chId(t):aId(t);
 /* Abbinamento tra i tornei della fonte e il calendario dell'app: contano citta, nazione, categoria e data insieme. */
 const TIDS=(()=>{const o=ls.get('tids',null);return o&&o.v===CAL.length+'.3'?o:{v:CAL.length+'.3',y:{}}})();
 let T2C=null,C2T=null;
@@ -2890,29 +2890,65 @@ const lCat=l=>l==='o'?'O':l&&l[0]==='c'?'C':l;
 /* Altro: Finals, coppe ed esibizioni non sono nel calendario salvato nell'app, arrivano dal server e si aggiungono qui. */
 /* [nome, giorni da aggiungere al lunedi indicato dalla fonte, durata]. La United Cup comincia sempre prima: date ufficiali. */
 const ONM=[[/next gen/i,'Next Gen ATP Finals',2,5],[/united cup/i,'United Cup',-3,10],[/laver/i,'Laver Cup',4,3],[/hopman/i,'Hopman Cup',2,5],[/six kings/i,'Six Kings Slam',2,4],[/atp cup/i,'ATP Cup',-2,9],[/olympic/i,'Olimpiadi',-2,9],[/(atp|tour) finals/i,'ATP Finals',-1,8]];
+/* Hopman Cup e ATP Cup cominciavano prima del lunedi indicato dalla fonte: date ufficiali. */
+const OUD={'Hopman Cup':{2016:['20160103','20160109'],2017:['20170101','20170107'],2018:['20171230','20180106'],2019:['20181229','20190105']},'ATP Cup':{2020:['20200103','20200112'],2021:['20210202','20210207']}};
 const OUC={2023:['20221229','20230108'],2024:['20231229','20240107'],2025:['20241227','20250105']};
 /* Vincitori delle edizioni concluse; per le nuove si legge dalla finale. */
-const OWN={'ATP Finals':{2022:'Novak Djokovic',2023:'Novak Djokovic',2024:'Jannik Sinner',2025:'Jannik Sinner',2026:'Carlos Alcaraz'},'Next Gen ATP Finals':{2022:'Brandon Nakashima',2023:'Hamad Medjedovic',2024:'Joao Fonseca',2025:'Learner Tien',2026:'Martin Landaluce'},'Laver Cup':{2022:'Resto del Mondo',2023:'Resto del Mondo',2024:'Europa',2025:'Resto del Mondo',2026:'Europa'},'United Cup':{2023:'Stati Uniti',2024:'Germania',2025:'Stati Uniti',2026:'Polonia'},'ATP Cup':{2022:'Canada'},'Hopman Cup':{2023:'Croazia'},Olimpiadi:{2024:'Novak Djokovic'}};
+const OWN={'ATP Finals':{2016:'Andy Murray',2017:'Grigor Dimitrov',2018:'Alexander Zverev',2019:'Stefanos Tsitsipas',2020:'Daniil Medvedev',2021:'Alexander Zverev',2022:'Novak Djokovic',2023:'Novak Djokovic',2024:'Jannik Sinner',2025:'Jannik Sinner',2026:'Carlos Alcaraz'},'Next Gen ATP Finals':{2017:'Hyeon Chung',2018:'Stefanos Tsitsipas',2019:'Jannik Sinner',2021:'Carlos Alcaraz',2022:'Brandon Nakashima',2023:'Hamad Medjedovic',2024:'Joao Fonseca',2025:'Learner Tien',2026:'Martin Landaluce'},'Laver Cup':{2017:'Europa',2018:'Europa',2019:'Europa',2021:'Europa',2022:'Resto del Mondo',2023:'Resto del Mondo',2024:'Europa',2025:'Resto del Mondo',2026:'Europa'},'United Cup':{2023:'Stati Uniti',2024:'Germania',2025:'Stati Uniti',2026:'Polonia'},'ATP Cup':{2020:'Serbia',2021:'Russia',2022:'Canada'},'Hopman Cup':{2016:'Australia',2017:'Francia',2018:'Svizzera',2019:'Svizzera',2023:'Croazia'},Olimpiadi:{2016:'Andy Murray',2021:'Alexander Zverev',2024:'Novak Djokovic'}};
 /* Eventi che la fonte elenca senza nemmeno una partita. */
 const OVU=[18393,18394,32767];
 const DVG={'World Group':0,Finals:0,Qualifiers:0,'Group I':1,'World Group I':1,'Group II':2,'World Group II':2};
-const DVR={F:['Finale',0],SF:['Semifinali',1],QF:['Quarti di finale',2],Q2:['Qualificazioni, 2\u00b0 turno',4],Q:['Qualificazioni',5],'1R':['Primo turno',6],PO:['Spareggi',7]};
+const DVR={F:['Finale',0],SF:['Semifinali',1],QF:['Quarti di finale',2],Q2:['Qualificazioni, 2\u00b0 turno',4],Q:['Qualificazioni',5],QR:['Qualificazioni',5],'2R':['Secondo turno',6.2],'3R':['Terzo turno',6.1],'1R':['Primo turno',6],PO:['Spareggi',7]};
 const natO=c=>(CC[c]&&CC[c][1])||{HKG:'Hong Kong',LIB:'Libano',TOG:'Togo',EST:'Estonia',POC:'Oceania Pacifico',GUA:'Guatemala',ROM:'Romania',KSA:'Arabia Saudita',IRL:'Irlanda',RSA:'Sudafrica'}[c]||c;
 const SFO={clay:'Terra rossa',grass:'Erba',hard:'Cemento',indoor:'Cemento indoor',carpet:'Sintetico indoor'};
 let AOF=false;
 function putO(o,a,dur){const e=new Date(a);e.setDate(e.getDate()+dur-1);const E=ymd(e);e.setHours(23,59,59);const t=Object.assign({i:CAL.length,s:ymd(a),e:E,est:false,sm:a.getTime(),em:e.getTime(),city:'',cit:'',cc:'',cat:'O',win:'',sf:'',nk:'',ch:0,lv:0},o);t.k=t.k||nrm(t.name+t.city);CAL.push(t);return t}
 /* Coppa Davis: la fonte ha una voce per ogni sfida tra due nazioni. Nel calendario compare una voce sola per settimana, che dentro elenca le sfide. */
-function addDavis(id,nome,d,sf,c,y){const p=nome.split(',').map(x=>x.trim()),last=p[p.length-1],m=/^([A-Z]{3})-([A-Z]{3})(?:\s+(\d+)-(\d+))?$/.exec(last),gir=/^Group ([A-D])$/.exec(p[1]||''),a=fromYmd(d.replace(/-/g,''));
+function addDavis(id,nome,d,sf,c,y){const p=nome.split(',').map(x=>x.trim()),last=p[p.length-1],m=/^([A-Z]{3})-([A-Z]{3})(?:\s+(\d+)-(\d+))?$/.exec(last),gir=/^Group ([A-F])$/.exec(p[1]||'')||(p[1]==='Finals'&&/^Group ([A-F])$/.exec(p[2]||''));if(y===2021&&p[1]==='Finals')d='2021-11-22';if(gir&&p[2])p[3]='';const gc=gir&&!p[2]?last:'',a=fromYmd(d.replace(/-/g,''));
   const r=DVR[p[2]]||['Sfide',8],liv=DVG[p[1]]||0,A=m?natO(m[1]):'',B=m?natO(m[2]):'';
-  putO({y,o:id,dv:d,name:m?'Davis: '+A+' \u2013 '+B:gir?'Davis: girone '+gir[1]+', '+(CH_IT[last]||last):nome.replace(/davis cup/i,'Coppa Davis'),tie:m?A+' \u2013 '+B:gir?'Girone '+gir[1]+', '+(CH_IT[last]||last):last,ris:m&&m[3]!=null?m[3]+'-'+m[4]:'',
-    sz:gir?'Fase a gironi':(liv?'Gruppo '+'I'.repeat(liv)+': '+r[0].toLowerCase():r[0]),so:liv*20+(gir?3:r[1]),win:m&&m[3]!=null&&+m[3]!==+m[4]?(+m[3]>+m[4]?A:B):'',cit:gir?(CH_IT[last]||last):natO(c),city:gir?last:'',cc:natO(c),sf:SFO[sf]||'',k:'davis'+id},a,7);
+  putO({y,o:id,dv:d,name:m?'Davis: '+A+' \u2013 '+B:gir?'Davis: girone '+gir[1]+(gc?', '+(CH_IT[gc]||gc):''):nome.replace(/davis cup/i,'Coppa Davis'),tie:m?A+' \u2013 '+B:gir?'Girone '+gir[1]+(gc?', '+(CH_IT[gc]||gc):''):last,ris:m&&m[3]!=null?m[3]+'-'+m[4]:'',
+    sz:gir?'Fase a gironi':(liv?'Gruppo '+'I'.repeat(liv)+': '+r[0].toLowerCase():r[0]),so:liv*20+(gir?3:r[1]),win:m&&m[3]!=null&&+m[3]!==+m[4]?(+m[3]>+m[4]?A:B):'',cit:gc?(CH_IT[gc]||gc):natO(c),city:gc,cc:natO(c),sf:SFO[sf]||'',k:'davis'+id},a,7);
   let g=CAL.find(t=>t.dvg===d);if(!g)g=putO({y,o:'dv'+d,dvg:d,name:'Coppa Davis',k:'davis'},a,7);const l=CAL.filter(t=>t.dv===d),f=l.find(t=>t.sz==='Finale');
-  g.name='Coppa Davis, '+(l.some(t=>t.so<=2&&t.so!==3)?'finali':l.some(t=>t.sz==='Fase a gironi')?'fase a gironi':l.some(t=>t.so===4)?'secondo turno':'qualificazioni');if(/finali$/.test(g.name)){const b=new Date(a);b.setDate(b.getDate()+1);for(const x of [g].concat(l)){x.s=ymd(b);x.sm=b.getTime()}}
+  if(y<2022&&!l.some(t=>/^Davis: girone/.test(t.name))){const b=l.filter(t=>t.so<20&&t.so!==5).sort((a,b)=>a.so-b.so)[0];g.name='Coppa Davis, '+({0:'finale',1:'semifinali',2:'quarti di finale',6:'primo turno',7:'spareggi'}[b&&b.so]||(l.some(t=>t.so===5)?'qualificazioni':'gruppi'));
+    const v=new Date(a);v.setDate(v.getDate()+4);const w=new Date(v);w.setDate(w.getDate()+2);const E=ymd(w);w.setHours(23,59,59);for(const x of [g].concat(l)){x.s=ymd(v);x.sm=v.getTime();x.e=E;x.em=w.getTime()}}
+  else if(y<2022){g.name='Coppa Davis, finali';const v=fromYmd(y===2021?'20211125':d.replace(/-/g,'')),w=fromYmd(y===2021?'20211205':addDay(d.replace(/-/g,''),6)),E=ymd(w);w.setHours(23,59,59);for(const x of [g].concat(l)){x.s=ymd(v);x.sm=v.getTime();x.e=E;x.em=w.getTime()}}
+  else g.name='Coppa Davis, '+(l.some(t=>t.so<=2&&t.so!==3)?'finali':l.some(t=>t.sz==='Fase a gironi')?'fase a gironi':l.some(t=>t.so===4)?'secondo turno':'qualificazioni');if(y>2021&&/finali$/.test(g.name)){const b=new Date(a);b.setDate(b.getDate()+1);for(const x of [g].concat(l)){x.s=ymd(b);x.sm=b.getTime()}}
   if(f&&f.win)g.win=f.win;const cc=new Set(l.map(t=>t.cc)),ss=new Set(l.map(t=>t.sf));g.cit=g.cc=cc.size===1?[...cc][0]:'';g.sf=ss.size===1?[...ss][0]:''}
+/* ================= Tornei 2016-2021 =================
+   Non stanno nell'app: il server li ricava dai tabelloni che ha gia salvato e l'app li tiene sul telefono. */
+const Y0=2016,YS=2022;
+for(const [c,n] of Object.entries({SGP:'Singapore',SIN:'Singapore',PAN:'Panama',GLP:'Guadalupa',GPE:'Guadalupa',MTQ:'Martinica',BRN:'Bahrein',BAH:'Bahamas',HON:'Honduras',NGR:'Nigeria',MAD:'Madagascar',KEN:'Kenya',SRI:'Sri Lanka'}))if(!CH_CC[c])CH_CC[c]=n;
+const STN={noumea:'Noum\u00e9a',morelos:'Cuernavaca',bengalaru:'Bengaluru',luedenscheid:'L\u00fcdenscheid',montecarlo:'Monte-Carlo',saopaulo:'S\u00e3o Paulo',cabosanlucas:'Los Cabos'};
+const STI={Nice:'Nizza',Cologne:'Colonia',Moscow:'Mosca','St. Petersburg':'San Pietroburgo','Saint Petersburg':'San Pietroburgo','S\u00e3o Paulo':'San Paolo',Singapore:'Singapore',Naples:'Napoli',Havana:'L\u2019Avana',Nottingham:'Nottingham'};
+/* Livelli dei Challenger 2019 e 2021 (Wikipedia), che la fonte non indica: settimana e nazione; tutti gli altri di quegli anni erano 80. */
+const STL={2019:'1231 NCL90 AUS90,0121 USA125 FRA90,0128 USA90,0204 USA110,0225 USA125 FRA90,0311 USA125 CHN90,0401 MEX125 FRA90,0408 TPE125,0415 CHN125 USA100,0429 FRA110 MEX110 KOR100 USA90,0506 FRA125 KOR125 ITA90,0513 GER100,0603 GBR125 CZE100 POL90 USA90,0610 GBR125 FRA100,0617 GBR125 SVK90,0708 GER90,0715 KAZ110,0722 CAN90,0729 CHN110 POL100 ESP90,0805 USA90,0812 CAN100 ITA90,0902 USA125 CHN125 ITA125,0909 POL125 TUR90 ESP90 CHN90,0916 TPE125,0923 FRA125 USA100,1007 DOM125 FRA100 USA100,1014 CHN125 GER90,1021 FRA100,1028 CHN110,1104 SVK110,1111 USA125:houston',
+2021:'0118 TUR125,0125 FRA100,0208 FRA100,0215 ITA125,0222 KAZ100,0301 KAZ125 RUS50,0322 FRA90,0329 POR50,0405 POR50,0412 SRB125,0426 ECU50,0510 GER100,0517 POR125 ITA50,0524 POR50,0607 GBR125 FRA100 SVK90,0614 GBR125 FRA125 CZE100,0705 AUT125 GER90,0712 ROU100,0726 POL90 ESP90,0809 SMR90 CZE50,0823 CZE50,0906 AUT100 ESP90,0913 POL125 FRA90,0927 FRA125,1004 FRA90,1025 FRA90,1108 FRA100 SVK90,1115 FRA100,1129 TUR50,1206 TUR50'};
+function stLv(y,d,c,n){const L=STL[y];if(!L)return 0;const t=fromYmd(d.replace(/-/g,'')).getTime();
+  for(const w of L.split(',')){const [md,...q]=w.split(' '),a=fromYmd((md>'1220'?y-1:y)+md).getTime();if(Math.abs(a-t)>3.2*864e5)continue;for(const x of q){const m=/^([A-Z]{3})(\d+)(?::(.+))?$/.exec(x);if(m&&m[1]===c&&(!m[3]||nrm(n).includes(m[3])))return +m[2]}}return 80}
+let STR=null;
+/* Citta gia note all'app, per usare lo stesso nome e unire le edizioni dello stesso torneo. */
+function stRef(){if(STR)return STR;STR={t:new Map(),c:new Map()};for(const t of CAL){if(!t.y||t.o||t.h)continue;const m=t.ch?STR.c:STR.t;for(const n of [t.city,t.cit])if(n)m.set(nrm(n),t)}return STR}
+function addStorico(l,y){const have=new Set();for(const t of CAL)if(t.h)have.add(t.h);const rf=stRef(),D=x=>fromYmd(x.replace(/-/g,'')),alt=[];let n=0;
+  for(const [id,nome,lv,d,sf,c,win,i,f,ns,nd,x] of l||[]){if(lv==='o'){alt.push([id,nome,d,sf,c]);continue}if(have.has(id))continue;n++;
+    const ch=lv[0]==='c',S=lv==='S',p=String(nome).split(' - '),raw=(ch?nome.replace(/\s*challenger.*$/i,'').replace(/\s+\d+$/,''):p[p.length-1]).trim();let q=STN[nrm(raw)]||raw;if(id===17372)q='Ercolano';if(id===16504)q='Bendigo';
+    const mese=+d.slice(5,7),sl=S?(mese<4?['Australian Open','Melbourne']:mese>7?(y===2020&&mese>8&&sf==='clay'?['Roland Garros','Paris']:['US Open','New York']):/wimb/i.test(nome)?['Wimbledon','London']:['Roland Garros','Paris']):null;
+    if(sl)q=sl[1];if(lv==='1000'&&/western|cincinnati/i.test(nome))q='Cincinnati';
+    const ref=(ch?rf.c:rf.t).get(nrm(q))||(ch?rf.t:rf.c).get(nrm(q))||{},city=ref.city||q,cit=ref.cit||STI[q]||CH_IT[q]||q,cc=y===2020&&city==='Cincinnati'?'a New York':ref.cc||CH_CC[c]||natO(c);
+    let a=D(d),e=new Date(a);e.setDate(e.getDate()+(S||(lv==='1000'&&/^(Indian Wells|Miami)$/.test(city))?13:6));
+    if(i&&f&&f>i){const A=D(i),F=D(f);if(F-a>2*864e5&&F-a<16*864e5)e=F;if(Math.abs(A-a)<=4.2*864e5)a=A}
+    const E=ymd(e);e.setHours(23,59,59);
+    CAL.push({i:CAL.length,y,h:id,s:ymd(a),e:E,est:false,sm:a.getTime(),em:e.getTime(),city,cit,cc,cat:ch?'C':lv==='atp'?'250':lv,ch:ch?1:0,lv:ch?+lv.slice(1)||stLv(y,d,c,nome):0,win:win||'',x:x||0,sf:SFO[sf]||'',nr:[ns,nd],
+      name:sl?sl[0]:ch?cit:(p.length>1?p.slice(0,-1).join(' - ').trim():'')||cit,k:nrm(city),nk:''})}
+  if(alt.length)addAltro(alt,y);if(n){CHK=null;TG=null;NRC.clear();H.ixv=-1}return n}
+/* Scarica gli anni che mancano: una volta sola, poi restano sul telefono. */
+const STE={};
+async function needSto(ys){if(S.demo)return;const l=ys.filter(y=>y>=Y0&&y<YS&&!TIDS.y[y]);if(!l.length)return;for(const y of l)delete STE[y];
+  await Promise.all(l.map(y=>tidYear(y).catch(e=>{STE[y]=e.testo||'Controlla la connessione e riprova.'})));if(S.view==='cal'||S.view==='search'||S.view==='tour')render()}
+const STY=[];for(let y=Y0;y<YS;y++)STY.push(y);
 function addAltro(l,y){y=+y;let n=0;for(const [id,nome,d,sf,c] of l||[]){if(OVU.includes(id)||/unknown/i.test(nome)||CAL.some(t=>t.o===id))continue;n++;if(/^davis/i.test(nome)){addDavis(id,nome,d,sf,c,y);continue}
     const r=ONM.find(o=>o[0].test(nome)),p=String(nome).split(' - '),lg=p.length>1?p[p.length-1].trim():'',ref=CAL.find(t=>t.city===lg&&t.cc)||{},a=fromYmd(d.replace(/-/g,''));let dur=r?r[3]:7,x=null;
-    if(r)a.setDate(a.getDate()+(r[1]==='Next Gen ATP Finals'&&y<2024?1:r[2]));if(r&&r[1]==='United Cup'&&(x=OUC[y])){a.setTime(fromYmd(x[0]).getTime());dur=Math.round((fromYmd(x[1])-a)/864e5)+1}
-    putO({y,o:id,city:lg,cit:CH_IT[lg]||{Jeddah:'Gedda',London:'Londra',Berlin:'Berlino',Nice:'Nizza',Paris:'Parigi'}[lg]||ref.cit||lg,cc:ref.cc||natO(c),name:(r&&r[1])||(p.length>1?p.slice(0,-1).join(' - '):nome).trim(),sf:SFO[sf]||'',est:!r,win:(r&&OWN[r[1]]&&OWN[r[1]][y])||''},a,dur)}
+    if(r)a.setDate(a.getDate()+(r[1]==='Next Gen ATP Finals'&&y<2024?1:r[2]));if(r&&r[1]==='United Cup'&&(x=OUC[y])){a.setTime(fromYmd(x[0]).getTime());dur=Math.round((fromYmd(x[1])-a)/864e5)+1}if(r&&(x=(OUD[r[1]]||{})[y])){a.setTime(fromYmd(x[0]).getTime());dur=Math.round((fromYmd(x[1])-a)/864e5)+1}
+    putO({y,o:id,city:lg,cit:CH_IT[lg]||{Jeddah:'Gedda',London:'Londra',Berlin:'Berlino',Nice:'Nizza',Paris:'Parigi'}[lg]||ref.cit||lg,cc:ref.cc||CH_CC[c]||natO(c),name:(r&&r[1])||(p.length>1?p.slice(0,-1).join(' - '):nome).trim(),sf:SFO[sf]||'',est:!r,win:(r&&OWN[r[1]]&&OWN[r[1]][y])||''},a,dur)}
   if(n){CHK=null;TG=null;NRC.clear()}return n}
 /* Se una partita vera cade fuori dalle date previste, valgono le partite. */
 function fixO(t,ts){const d=ymd(new Date(ts));if(d<t.s&&d>=addDay(t.s,-6)){t.s=d;t.sm=fromYmd(d).getTime()}else if(d>t.e&&d<=addDay(t.s,20)){t.e=d;t.em=fromYmd(d).getTime()+864e5-1000}}
@@ -2920,12 +2956,12 @@ async function needAltro(){if(S.demo)return;AOF=false;const l=[];for(let y=2022;
   if(CAL.length!==n&&S.view==='cal'&&S.cl==='O'&&!CAL.some(t=>isL(t)&&t.y===S.season))S.season=curSeason();render()}
 const sameCc=(t,c)=>{if(!c||!t.cc)return 0;const n=CC[c]&&CC[c][1];return n===t.cc||CNA[t.cc]===c||(t.cc==='Congo'&&c==='COD')?1:n||Object.values(CNA).includes(c)?-1:0};
 const ALIAS={frenchopen:'rolandgarros',frenchopenparis:'rolandgarros',shertogenbosch:'shertogenbosch',denbosch:'shertogenbosch',rosmalen:'shertogenbosch',estoril:'estoril',cascais:'estoril',montecarlo:'montecarlo',newyork:'usopen',almaty:'almaty',astana:'astana'};
-function calScore(t,x){const ch=x.l[0]==='c';if(!t.y||t.o||x.l==='o'||!!t.ch!==ch)return 0;const dd=Math.abs(t.sm-fromYmd(x.d.replace(/-/g,'')).getTime())/864e5;if(dd>(ch?4.5:9))return 0;
+function calScore(t,x){const ch=x.l[0]==='c';if(!t.y||t.o||t.h||x.l==='o'||!!t.ch!==ch)return 0;const dd=Math.abs(t.sm-fromYmd(x.d.replace(/-/g,'')).getTime())/864e5;if(dd>(ch?4.5:9))return 0;
   const raw=String(x.n||x.t||'').replace(/\s*challenger.*$/i,'').replace(/\s+\d+$/,''),last=raw.split(' - ').pop(),full=nrm(raw),b=ALIAS[nrm(last)]||nrm(last),names=[t.k,nrm(t.name).replace(/\d+$/,''),nrm(t.cit),nrm(t.city)].filter(n=>n.length>2);
   const hit=b.length>2&&names.some(n=>n===b)?12:names.some(n=>n.length>4&&(full.includes(n)||(b.length>4&&n.includes(b))))?9:0,cc=sameCc(t,x.c);if(cc<0&&hit<12)return 0;
   const lv=x.l==='c'?(x.sf&&{clay:/rossa/,grass:/Erba/,hard:/^Cemento$/,indoor:/^Cemento indoor/,carpet:/Sintetico/}[x.sf].test(surfOf(t))?3:0):ch?(+x.l.slice(1)===t.lv?4:0):(x.l===t.cat?5:0),sf=x.sf&&surfOf(t)?((x.sf==='clay')===/rossa/.test(surfOf(t))&&(x.sf==='grass')===/Erba/.test(surfOf(t))?1:-2):0;
   return hit?hit+lv+cc*3+sf-dd*.6:cc>0&&lv?lv+3+sf-dd:0}
-function tidIndex(){T2C=new Map();C2T=new Map();for(const y in TIDS.y){addAltro(TIDS.y[y].o,y);for(const [tid,id] of TIDS.y[y].m.concat((TIDS.y[y].o||[]).map(x=>[x[0],'o:'+x[0]]))){T2C.set(+tid,id);C2T.set(id,+tid)}}}
+function tidIndex(){T2C=new Map();C2T=new Map();for(const y in TIDS.y){const q=TIDS.y[y];if(q.h){addStorico(q.h,+y);for(const x of q.h){const id=(x[2]==='o'?'o:':'h:')+x[0];T2C.set(x[0],id);C2T.set(id,x[0])}for(const k in q.q||{})T2C.set(+k,'h:'+q.q[k]);continue}addAltro(TIDS.y[y].o,y);for(const [tid,id] of TIDS.y[y].m.concat((TIDS.y[y].o||[]).map(x=>[x[0],'o:'+x[0]]))){T2C.set(+tid,id);C2T.set(id,+tid)}}}
 /* Lione 2024: nel calendario della fonte ha la data sbagliata (giugno), ma le partite sono quelle di novembre. */
 const TFIX={20207:'c:20241111:lyon'};
 function matchYear(l){const p=[];for(const x of l)for(const t of CAL){const s=calScore(t,x);if(s>4)p.push([s,x.id,t])}p.sort((a,b)=>b[0]-a[0]);const a=new Set(),b=new Set(),m=[];
@@ -2934,8 +2970,9 @@ function matchYear(l){const p=[];for(const x of l)for(const t of CAL){const s=ca
 const TYP={};
 /* Calendario di un anno: per gli anni passati si legge una volta sola e resta sul telefono. */
 function tidYear(y){const c=TIDS.y[y],old=y<new Date().getFullYear();if(c&&Date.now()-c.t<(old?120:2)*864e5)return Promise.resolve();
+  if(y<Y0)return Promise.resolve();if(y<YS)return TYP[y]||(TYP[y]=srv('/v1/storico/'+y).then(j=>{TIDS.y[y]={t:Date.now(),h:j.tornei||[],q:j.unisci||{}};tidIndex();ls.set('tids',TIDS)}).catch(e=>{if(!c)throw e}).finally(()=>{delete TYP[y]}));
   return TYP[y]||(TYP[y]=srv('/v1/calendario?altro=1&anno='+y).then(j=>{const l=j.tornei||[];TIDS.y[y]={t:j.altro?Date.now():Date.now()-(old?120:2)*864e5+36e5,m:matchYear(l.filter(x=>x.l!=='o')),o:l.filter(x=>x.l==='o').map(x=>[x.id,x.n,x.d,x.sf,x.c])};tidIndex();ls.set('tids',TIDS)}).catch(e=>{if(!c)throw e}).finally(()=>{delete TYP[y]}))}
-async function tidOf(t){if(!C2T)tidIndex();const ys=[...new Set([+t.s.slice(0,4),t.y])];for(const y of ys){await tidYear(y);const id=C2T.get(calId(t));if(id)return id}return 0}
+async function tidOf(t){if(t.h)return t.h;if(!C2T)tidIndex();const ys=[...new Set([+t.s.slice(0,4),t.y])];for(const y of ys){await tidYear(y);const id=C2T.get(calId(t));if(id)return id}return 0}
 async function tidNow(){if(!T2C)tidIndex();const d=new Date(),y=d.getFullYear();await tidYear(y);if(d.getMonth()===11)await tidYear(y+1);if(d.getMonth()===0)await tidYear(y-1)}
 /* Le qualificazioni hanno due turni, tre solo negli Slam. */
 const rcod=(r,cat)=>cat==='O'&&r>=13?'Rubber':r===11?'Third place':r>=0&&r<3?'Qualification Round '+(cat==='S'?r||1:1):RCOD[r]||'';
@@ -2981,7 +3018,7 @@ const BUSY={};
 async function apiId(name){const k=nrm(name);if(SID.m[k])return SID.m[k];if(k.length<3)return '';if(!BUSY[k])BUSY[k]=srv('/v1/giocatore?nome='+encodeURIComponent(String(name).slice(0,60))).then(j=>{const x=j.giocatore;if(!x)return '';SID.m[k]=String(x.id);cardIn(name,x);saveSid();return String(x.id)}).finally(()=>{delete BUSY[k]});return BUSY[k]}
 function cardIn(name,x){const id=pkey(name),b=BIO[id]||{};BIO[id]={h:x.h||b.h||'',dob:x.b||b.dob||'',ht:x.cm||b.ht||0,bp:String(x.bp||'').split(',')[0].trim(),c:x.c||'',age:0,name:x.n||name,t:Date.now()};RKU[nrm(name)]={r:x.rk||0,pt:x.pt||0,t:Date.now(),c:x.c||''};ls.set('bio2',BIO)}
 async function loadPH(name){if(S.demo||!name)return;const k=nrm(name);if(PHT[k]>Date.now()-18e5)return;PHT[k]=Date.now();PHN++;histTick(true);
-  try{const id=await apiId(name);if(id){const j=await srv('/v1/partite/'+id),ys=new Set((j.partite||[]).map(m=>+m.td.slice(0,4)));for(const y of ys)if(y>=2022)await tidYear(y).catch(()=>{});ingest(normMs(j.partite));saveSid()}}catch(e){PHT[k]=Date.now()-174e4}
+  try{const id=await apiId(name);if(id){const j=await srv('/v1/partite/'+id),ys=new Set((j.partite||[]).map(m=>+m.td.slice(0,4)));for(const y of ys)if(y>=Y0)await tidYear(y).catch(()=>{});ingest(normMs(j.partite));saveSid()}}catch(e){PHT[k]=Date.now()-174e4}
   PHN--;histTick(true)}
 function histDet(){const m=S.selM;if(m&&m.g==='S'){loadPH(m.p1.full);loadPH(m.p2.full)}}
 /* Classifica completa fino al n. 500, aggiornata ogni lunedi. Le frecce confrontano la settimana prima. */
@@ -3015,7 +3052,7 @@ function roundInfo(r,nr){const s=String(r||'').trim();const q=/qualif/i.test(s);
   if(q)return {l:'Qualificazioni',k:99};
   return {l:s||NOR,k:86}}
 /* Turni prima dei quarti previsti per categoria e tabellone (128, 96, 56, 32, 28 giocatori; doppio 64, 32, 16 coppie). */
-function defRounds(ci,g){const t=CAL[ci];if(!t)return g==='S'?2:1;
+function defRounds(ci,g){const t=CAL[ci];if(!t)return g==='S'?2:1;if(t.nr&&t.nr[0])return t.nr[g==='S'?0:1];
   if(t.cat==='S')return g==='S'?4:3;
   if(t.cat==='1000'){if(g!=='S')return 2;const y=t.y||+String(t.s).slice(0,4);
     return ['Indian Wells','Miami','Shanghai'].includes(t.city)||(['Madrid','Rome'].includes(t.city)&&y>=2023)||(['Montreal','Toronto','Cincinnati'].includes(t.city)&&y>=2025)?4:3}
@@ -3063,7 +3100,7 @@ function histOf(key){if(H.ixv!==H.ver){const ix=new Map(),pix=new Map();H.pix=pi
     for(const l of ix.values())l.sort((x,y)=>y.r.d-x.r.d);H.ix=ix;H.ixv=H.ver}
   return H.ix.get(key)||[]}
 /* Da una riga dello storico ricostruisce la partita completa, per poterla aprire. */
-function evRes(id,E){if(/^([ac]x?|o):/.test(id)){const x=chalOf(id);return {ci:x?x.i:SYN[id]!=null?SYN[id]:-1,c:x?x.cat:E.c}}
+function evRes(id,E){if(/^([ac]x?|o|h):/.test(id)){const x=chalOf(id);return {ci:x?x.i:SYN[id]!=null?SYN[id]:-1,c:x?x.cat:E.c}}
   let a=Infinity,b=0;for(const k in E.m){const d=E.m[k].d;if(d<a)a=d;if(d>b)b=d}
   const t=b?calMatch({name:E.n,_loc:E.l||'',date:new Date(a).toISOString(),endDate:new Date(b).toISOString()}):null;if(t)return {ci:t.i,c:t.cat};
   return {ci:SYN[id]!=null?SYN[id]:-1,c:T_SLAM.test(E.n||'')?'S':E.c||nameCat(E.n||'')}}
@@ -3150,7 +3187,7 @@ async function loadDay(silent){const day=S.day,lg=S.lg,key=dk(day);
   const pick=ms=>ms.filter(m=>ymd(new Date(m.date))===day||(m.state==='in'&&day===today())),old=day<addDay(today(),-1),c=S.cache[key];
   try{const ev=await syncSV();let l=[],er=null;
     if(c&&c.full)l=c.items;
-    else if(old&&day>='20211227')await Promise.all(CAL.filter(t=>t.y&&inLg(lg,t.cat)&&t.s<=addDay(day,t.cat==='S'?8:t.o?6:3)&&t.e>=day).map(t=>loadTor(t).then(ms=>{if(ms)l.push(...pick(ms))}).catch(e=>{er=e})));
+    else if(old&&day>='20151228'&&(day>='20220103'||(await needSto([+day.slice(0,4),+day.slice(0,4)+1]),1)))await Promise.all(CAL.filter(t=>t.y&&inLg(lg,t.cat)&&t.s<=addDay(day,t.cat==='S'?8:t.o?6:3)&&t.e>=day).map(t=>loadTor(t).then(ms=>{if(ms)l.push(...pick(ms))}).catch(e=>{er=e})));
     const items=mergeMs(pick(ev.filter(e=>inLg(lg,e.cat)).flatMap(e=>e.ms)),l);if(er&&!items.length)throw er;S.cache[key]={t:Date.now(),items,full:old&&!er};if(day===S.day&&lg===S.lg)S.err=null
   }catch(e){if(day===S.day&&lg===S.lg)S.err=e}
   S.loading=false;if(S.err&&PREVIEW&&!Object.keys(S.cache).length)return startDemo();render();if((day!==S.day||lg!==S.lg)&&S.view==='home')loadDay(true)}
@@ -3188,11 +3225,12 @@ function calDates(t){const a=fromYmd(t.s),b=fromYmd(t.e);
 const calRange=t=>{const d=calDates(t);return d[0]+' '+d[1]};
 function calRow(t,nextI){const now=Date.now();const d=calDates(t);let cls='',st='';
   if(now>=t.sm&&now<=t.em){cls=' now';st='In corso'}
-  else if(t.em<now){cls=' past';st=t.win?'\ud83c\udfc6 '+esc(t.win):'Concluso'}
+  else if(t.em<now){cls=' past';st=t.win?'\ud83c\udfc6 '+esc(t.win):t.x?'Interrotto':'Concluso'}
   else if(t.i===nextI)cls=' nxt';
   return '<button class="cr'+cls+'" data-cal="'+t.i+'"><span class="cd"><b>'+d[0]+'</b><small>'+d[1]+'</small></span><span class="cm"><div>'+esc(t.name)+'</div><small class="cs">'+surfTag(t)+'<span>'+esc(t.ch?t.cc:placeOf(t))+'</span></small></span><span class="ce"><span class="cat c'+t.cat+'">'+catT(t.cat,t.i)+'</span><small>'+st+'</small></span></button>'}
 function curSeason(){const now=Date.now();const l=calL(),n=l.find(t=>t.em>=now)||l[l.length-1];return n?n.y:new Date().getFullYear()}
-function renderCal(el){const now=Date.now();const L=calL(),nx=L.find(t=>t.sm>now);let h='',cur='';if(!L.length)return setHTML(el,altroMsg());
+function renderCal(el){const now=Date.now();const L=calL(),nx=L.find(t=>t.sm>now);let h='',cur='';if(!L.length&&S.season>=YS)return setHTML(el,altroMsg());
+  if(S.season<YS&&!TIDS.y[S.season])return setHTML(el,STE[S.season]?'<div class="msg sm"><b>Tornei del '+S.season+' non raggiungibili</b>'+esc(STE[S.season])+'<br><button class="btn" data-act="sto">Riprova</button></div>':'<div class="grp"><div class="mh">Carico il '+S.season+'\u2026</div>'+'<div class="sk"></div>'.repeat(7)+'</div>');
   for(const t of L.filter(t=>t.y===S.season)){const d=fromYmd(t.s);const k=cap1(MESIL[d.getMonth()])+' '+d.getFullYear();
     if(k!==cur){if(cur)h+='</div>';h+='<div class="grp"><div class="mh">'+k+'</div>';cur=k}h+=calRow(t,nx?nx.i:-1)}
   if(cur)h+='</div>';
@@ -3217,14 +3255,14 @@ function tourGroups(){if(TG)return TG;const cnt={},dup=new Set();
     g.hay=nrm([...new Set(g.eds.flatMap(t=>[t.name,t.city,t.cit,t.cc]))].join(' ')+(g.cur.cat==='S'?' grande slam':g.cur.cat==='C'?' challenger '+g.cur.lv:g.cur.cat==='O'?' altro':' atp '+g.cur.cat))}
   return TG}
 function tourEds(t){tourGroups();const g=t&&t.gk&&TG.find(x=>x.k===t.gk);return g?g.eds:[t]}
-function showTour(ci){S.view='tour';S.tour=ci;S.tourG='S';$('#list').scrollTop=0;render();loadTour(ci,!!(S.tours[ci]&&S.tours[ci].ms.length))}
+function showTour(ci){setTimeout(()=>needSto(STY),400);S.view='tour';S.tour=ci;S.tourG='S';$('#list').scrollTop=0;render();loadTour(ci,!!(S.tours[ci]&&S.tours[ci].ms.length))}
 function openTour(ci){if(ci==null||ci<0||!CAL[ci])return;if(S.view==='tour'&&S.tour===ci)return closeDetail();
   navPush();hideDet();showTour(ci)}
 function renderTour(el){const t=CAL[S.tour],T=S.tours[S.tour],now=Date.now(),a=fromYmd(t.s),b=fromYmd(t.e);
   const dates=t.est?'dal '+a.getDate()+' '+MESIL[a.getMonth()]+' '+a.getFullYear():a.getDate()+(a.getMonth()!==b.getMonth()?' '+MESIL[a.getMonth()]:'')+' \u2013 '+b.getDate()+' '+MESIL[b.getMonth()]+' '+b.getFullYear();
   const live=now>=t.sm&&now<=t.em,past=t.em<now;const kv=(x,y)=>y?'<div class="kv"><span>'+x+'</span><span>'+y+'</span></div>':'';
   let h='<div class="grp">'+kv('Categoria','<span class="cat c'+t.cat+'">'+catT(t.cat,S.tour)+'</span>')+kv('Date',dates)+kv('Sede',esc(placeOf(t)))+kv('Superficie',surfOf(t))
-    +(past?kv('Vincitore',t.win?'\ud83c\udfc6 '+esc(t.win):'Torneo concluso'):kv('Stato',live?'<b style="color:var(--live)">In corso</b>':'In programma'))+'</div>';
+    +(past?(t.x?kv('Stato','Interrotto per il Covid'):kv('Vincitore',t.win?'\ud83c\udfc6 '+esc(t.win):'Torneo concluso')):kv('Stato',live?'<b style="color:var(--live)">In corso</b>':'In programma'))+'</div>';
   if(t.dvg){const by=new Map();for(const x of CAL.filter(x=>x.dv===t.dvg).sort((a,b)=>a.so-b.so)){if(!by.has(x.sz))by.set(x.sz,[]);by.get(x.sz).push(x)}
     for(const [k,l] of by)h+='<div class="grp"><div class="mh">'+esc(k)+'</div>'+l.map(x=>'<button class="cr" data-cal="'+x.i+'" style="min-height:52px"><span class="cm"><div>'+esc(x.tie)+'</div><small class="cs">'+surfTag(x)+'<span>'+esc(x.ris?'Vince '+x.win:x.cc)+'</span></small></span><span class="ce"><b style="font-size:calc(16px*var(--fs))">'+esc(x.ris)+'</b></span><i class="go">\u203a</i></button>').join('')+'</div>'}
   else if(!T||(T.loading&&!T.ms.length))h+='<div class="grp"><div class="mh">&nbsp;</div>'+'<div class="sk"></div>'.repeat(5)+'</div>';
@@ -3327,13 +3365,13 @@ function playerIndex(){const rt=RK.t+RK2.t;if(PIX.v===H.ver&&PIX.rt===rt)return 
   for(const x of rankAll()){seen.add(x.id);l.push({id:x.id,name:x.name,x,hay:nrm(x.name+' '+ctyX(x)+' '+x.cc)})}
   for(const [k,a] of H.ix){if(!/^n:[^-]+$/.test(k)||seen.has(k)||!a.length)continue;const r=a[0].r,name=r.a===k?r.an:r.bn;l.push({id:k,name,hay:nrm(name)})}
   PIX={v:H.ver,rt,l};return l}
-function openSearch(){closeDetail();needAltro();NAV.length=0;if(S.view!=='search'){S.view='search';render();$('#list').scrollTop=0}const i=$('#sq');if(i)i.focus()}
+function openSearch(){closeDetail();needAltro();needSto(STY);NAV.length=0;if(S.view!=='search'){S.view='search';render();$('#list').scrollTop=0}const i=$('#sq');if(i)i.focus()}
 function renderSearch(el){const q=nrm(S.sq);askP(S.sq);const alt=altriP(S.sq);
   if(q.length<2)return setHTML(el,'<div class="msg sm"><b>Cerca un torneo o un giocatore</b>Scrivi almeno due lettere: ad esempio \u201cRoma\u201d, \u201cWimbledon\u201d o \u201cSinner\u201d.</div>');
   const CO={S:0,'1000':1,'500':2,'250':3};
   const fnd=tourGroups().filter(g=>g.hay.includes(q));const ts=fnd.filter(g=>!g.cur.ch&&!g.cur.o).sort((a,b)=>CO[a.cur.cat]-CO[b.cur.cat]||a.cur.name.localeCompare(b.cur.name)).slice(0,15),to=fnd.filter(g=>g.cur.o).sort((a,b)=>a.cur.name.localeCompare(b.cur.name)).slice(0,15),tc=fnd.filter(g=>g.cur.ch).sort((a,b)=>a.cur.name.localeCompare(b.cur.name)).slice(0,15);
   const ps=playerIndex().filter(x=>x.x&&x.hay.includes(q)).slice(0,30);
-  if(!ts.length&&!tc.length&&!to.length&&!ps.length&&!alt)return setHTML(el,'<div class="msg sm"><b>Nessun risultato</b>Prova con un altro nome. I tornei sono quelli ATP 250, 500, 1000, Slam, Challenger e gli altri eventi dal 2022 al 2027.</div>');
+  if(!ts.length&&!tc.length&&!to.length&&!ps.length&&!alt)return setHTML(el,'<div class="msg sm"><b>Nessun risultato</b>Prova con un altro nome. I tornei sono quelli ATP 250, 500, 1000, Slam, Challenger e gli altri eventi dal 2016 al 2027.</div>');
   let h='';
   const gl=(tt,l)=>l.length?'<div class="grp"><div class="mh">'+tt+' <span>\u00b7 '+l.length+'</span></div>'+l.map(g=>{const t=g.cur,a=g.eds[0].y,b=g.eds[g.eds.length-1].y;
     return '<button class="cr" data-cal="'+t.i+'"><span class="cm"><div>'+esc(t.name)+'</div><small class="cs">'+surfTag(t)+'<span>'+esc(t.ch?t.cc:placeOf(t))+'</span></small></span><span class="ce"><span class="cat c'+t.cat+'">'+catT(t.cat,t.i)+'</span><small>'+(a===b?a:a+'\u2013'+b)+'</small></span></button>'}).join('')+'</div>':'';h+=gl('Tornei',ts)+gl('Challenger',tc)+gl('Altro',to);
@@ -3379,7 +3417,7 @@ function renderBar(){let h='';const chip=(a,t,on,x)=>'<button class="chip'+(on?'
   if(S.view==='home'){const td=S.day===today(),d=fromYmd(S.day),nl=dayItems().filter(m=>m.state==='in').length;
     h='<div class="r"><div class="wh"><p>'+(td?'Oggi, ':'')+WD[d.getDay()]+' '+d.getDate()+' '+MESI[d.getMonth()]+(td?'':' '+d.getFullYear())+'</p>'+word('lg',LGS,S.lg)+'</div>'
       +(td?'':chip('data-f="today"',IC.back+'Oggi',0,' ol'))+(td||S.liveOnly?chip('data-f="live" aria-pressed="'+S.liveOnly+'"','Live'+(nl?'<span class="n">'+nl+'</span>':''),S.liveOnly):'')+'</div>'+pop('lg',LGS,S.lg)}
-  else if(S.view==='cal')h='<div class="r"><div class="wh"><p>Calendario</p>'+word('cl',CLS,S.cl)+'</div>'+pop('cl',CLS,S.cl)+'</div><div class="r2 yrs">'+[...new Set(calL().map(t=>t.y))].sort().map(y=>chip('data-season="'+y+'"',y,y===S.season)).join('')+'</div>';
+  else if(S.view==='cal')h='<div class="r"><div class="wh"><p>Calendario</p>'+word('cl',CLS,S.cl)+'</div>'+pop('cl',CLS,S.cl)+'</div><div class="r2 yrs">'+[...new Set((S.demo?[]:STY).concat(calL().map(t=>t.y)))].sort().map(y=>chip('data-season="'+y+'"',y,y===S.season)).join('')+'</div>';
   else if(S.view==='tour'){const t=CAL[S.tour],T=S.tours[S.tour];const hasD=T&&T.ms.some(m=>m.g==='D'),eds=tourEds(t);
     h='<div class="r">'+chip('data-back',IC.back+backLbl(),1)+'<h1 style="margin:0 0 0 4px;font-size:17px">'+esc(t.name)+'</h1>'+surfTag(t)+'</div>'
       +(eds.length>1?'<div class="r2" aria-label="Anno">'+eds.map(x=>chip('data-ty="'+x.i+'"',eds.some(o=>o!==x&&o.y===x.y)?fromYmd(x.s).getDate()+' '+MESI[fromYmd(x.s).getMonth()]+' '+x.y:x.y,x.i===S.tour)).join('')+'</div>':'')
@@ -3391,7 +3429,7 @@ function renderBar(){let h='';const chip=(a,t,on,x)=>'<button class="chip'+(on?'
       +(hasD?'<div class="r2">'+chip('data-pg="S"','Singolare',S.plG==='S')+chip('data-pg="D"','Doppio',S.plG==='D')+'</div>':'')}
   else if(S.view==='search')h='<div class="r"><h1>Cerca</h1></div><label class="srch"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/></svg><input id="sq" type="search" placeholder="Torneo o giocatore" autocomplete="off" aria-label="Cerca un torneo o un giocatore"></label>';
   else h='<div class="r"><h1>Impostazioni</h1></div>';
-  setHTML($('#bar'),h);if(S.view==='tour'&&S.barT!==S.tour){const o=$('#bar .r2[aria-label=Anno] .on');if(o)o.parentNode.scrollLeft=o.offsetLeft-o.parentNode.offsetLeft-60}S.barT=S.view==='tour'?S.tour:-1;const qi=$('#q');if(qi&&qi.value!==S.q)qi.value=S.q;const si=$('#sq');if(si&&si.value!==S.sq)si.value=S.sq}
+  const yr=$('#bar .yrs'),yl=yr?yr.scrollLeft:-1;setHTML($('#bar'),h);if(S.view==='cal'){const r=$('#bar .yrs'),o=r&&r.querySelector('.on');if(o){if(yl>=0)r.scrollLeft=yl;const x=o.offsetLeft-r.offsetLeft;if(x<r.scrollLeft+8||x+o.offsetWidth>r.scrollLeft+r.clientWidth-8)r.scrollLeft=x-r.clientWidth/2+o.offsetWidth/2}}if(S.view==='tour'&&S.barT!==S.tour){const o=$('#bar .r2[aria-label=Anno] .on');if(o)o.parentNode.scrollLeft=o.offsetLeft-o.parentNode.offsetLeft-60}S.barT=S.view==='tour'?S.tour:-1;const qi=$('#q');if(qi&&qi.value!==S.q)qi.value=S.q;const si=$('#sq');if(si&&si.value!==S.sq)si.value=S.sq}
 function renderChrome(){renderBar();const nv=NAV.length?NAV[0].view:S.view;
   for(const b of document.querySelectorAll('#nav button'))b.classList.toggle('on',b.dataset.view===nv);
   const n=Object.keys(FAV).length;$('#nFav').textContent=n?n:'';
@@ -3440,7 +3478,7 @@ function renderDetHead(){NRC.clear();const m=S.selM;if(!m)return;const d=new Dat
 function tRow(e,key){const r=e.r,sw=r.b===key,won=(r.w===0)!==sw,d=new Date(r.d);
   return '<div class="mr"'+hmAttr(e)+'>'+dcol(d,e)+'<span class="mm"><div>'+esc(sw?r.an:r.bn)+'</div><small'+(e.c==='S'?' class="sg"':'')+'><span class="cat c'+e.c+'">'+CATN[e.c]+'</span> '+esc(placeE(e))+'</small></span>'+vp(won)+'</div>'}
 function histNote(){if(S.demo)return '';if(PHN)return '<div class="note">Carico le ultime partite\u2026</div>';
-  return '<div class="note">'+'Partite dal 2022 a oggi.'+'</div>'}
+  return '<div class="note">'+'Partite dal 2016 a oggi.'+'</div>'}
 function renderDetBody(){NRC.clear();const m=S.selM;if(!m)return;let h='';
   if(S.tab==='sum'){const t=CAL[m.ci];const kv=(a,b)=>b?'<div class="kv"><span>'+a+'</span><span>'+esc(b)+'</span></div>':'';
     h='<div class="card"><h3>Informazioni</h3>'+kv('Torneo',m.tname)+kv('Categoria',catL(m.cat,m.ci))+kv('Turno',(m.g==='S'?'Singolare':'Doppio')+(noR(rnd(m).l)?'':' \u00b7 '+rnd(m).l))+kv('Superficie',surfOf(t))
@@ -3468,7 +3506,7 @@ $('#bar').addEventListener('input',e=>{const k=e.target.id==='q'?'q':e.target.id
 $('#dHead').addEventListener('click',e=>{const x=e.target.closest('[data-pl]');if(x)openPlayer(x.dataset.pl,x.dataset.pn)});
 $('#bar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.el){S.el=S.el===d.el?'':d.el;return render()}if(d.cl)return setCl(d.cl);if(d.f==='today')return setDay(today());if(d.f){S.liveOnly=!S.liveOnly;return render()}
-  if(d.season){S.season=+d.season;render();$('#list').scrollTop=0;return}
+  if(d.season){S.season=+d.season;needSto([S.season]);render();$('#list').scrollTop=0;return}
   if(d.lg)return setLg(d.lg);
   if(d.tg){S.tourG=d.tg;return render()}
   if(d.pg){S.plG=d.pg;S.plN=40;return render()}
@@ -3485,7 +3523,7 @@ function listClick(e){const t=e.target;
   const lb=t.closest('[data-lg]');if(lb)return setLg(lb.dataset.lg);
   const df=t.closest('[data-df]');if(df){const k=df.dataset.df[0],v=df.dataset.df[1];if(k==='h'){CFG.dh=v;S.lg=v}else{CFG.du=v;S.pf=v}ls.set('cfg',CFG);return render()}
   const st=t.closest('[data-star]');if(st){e.stopPropagation();return toggleFav(st.dataset.star)}
-  const a=t.closest('[data-act]');if(a){const k=a.dataset.act;if(k==='tour')loadTour(S.tour);else if(k==='gotour'){if(S.selM)openTour(S.selM.ci)}else if(k==='test')testNote();else loadDay();return}
+  const a=t.closest('[data-act]');if(a){const k=a.dataset.act;if(k==='tour')loadTour(S.tour);else if(k==='gotour'){if(S.selM)openTour(S.selM.ci)}else if(k==='sto'){needSto([S.season]);render()}else if(k==='test')testNote();else loadDay();return}
   const fz=t.closest('[data-fs]');if(fz){CFG.fs=+fz.dataset.fs;ls.set('cfg',CFG);applyFs();return render()}
   const cf=t.closest('[data-cfg]');if(cf){const k=cf.dataset.cfg;CFG[k]=!CFG[k];ls.set('cfg',CFG);if(CFG[k])askPerm();schedSync();return render()}
   const vw=t.closest('[data-view]');if(vw)return go(vw.dataset.view);
