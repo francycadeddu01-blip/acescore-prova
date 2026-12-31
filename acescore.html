@@ -2771,7 +2771,7 @@ const CFG=(function(){const o=ls.get('cfg',{});return {pre:o.pre!=null?!!o.pre:!
 function applyFs(){document.documentElement.style.setProperty('--fs',CFG.fs)}applyFs();
 let NOTES=ls.get('notes',[]);
 /* Menu dei tornei. S.lg = scelta in Partite, S.pf = scelta in Ultime partite, S.cl = scelta nel Calendario. */
-const LGS=[['A','Solo ATP','ATP'],['S','Slam','Slam'],['C','Challenger','Challenger'],['O','Altro','Altro'],['T','Totale','Totale']];
+const LGS=[['A','ATP','ATP'],['S','Slam','Slam'],['C','Challenger','Challenger'],['O','Altro','Altro'],['T','Totale','Totale']];
 const CLS=[['G','Generale','Generale'],['C','Challenger','Challenger'],['O','Altro','Altro']];
 const grpC=c=>c==='C'||c==='S'||c==='O'?c:'A';
 const inLg=(lg,c)=>lg==='T'||(lg==='G'?grpC(c)==='A'||c==='S':grpC(c)===lg);
