@@ -3152,15 +3152,17 @@ function askNaz(o){clearTimeout(NQT);if(S.demo)return;const c=o.c3,q0=NQ[c];if(q
     q.on=false;q.t=Date.now();if(S.view==='players'||S.view==='search')renderList()},500)}
 /* Riga del server: id, nome, anno di nascita, ranking. Si tolgono quelli gia in classifica e chi ha piu di 45 anni (giocatori di altre epoche);
    prima chi ha un ranking oltre l'ultimo della classifica, poi tutti gli altri in ordine alfabetico. */
+/* Il ranking dell'elenco per nazione non si usa: e vecchio (giocatori ritirati con il loro ultimo numero). Chi non e in classifica e
+   sempre "fuori dai primi N", in ordine alfabetico come arriva dal server. */
 function natP(v){const o=nazOf(v);if(!o)return '';const nome=cNm(o.i,CC[o.c3]&&CC[o.c3][1]),head=n=>'<div class="mh">'+esc(fuoriT())+' <span>\u00b7 '+esc(nome)+(n?' \u00b7 '+nf(n):'')+'</span></div>';
   if(S.demo)return '<div class="grp">'+head(0)+'<div class="note">'+Tx('Nell\u2019app installata qui compaiono anche i giocatori di questa nazione fuori dalla classifica.')+'</div></div>';
   askNaz(o);const q=NQ[o.c3],key=q?q.l.length+'|'+RK.t:'';
   if(q&&q.fk!==key){const seen=new Set(rankAll().map(x=>nrm(x.name))),Y=new Date().getFullYear()-45,l=[];for(const x of q.l){const k=nrm(x[1]);if(!k||seen.has(k)||(x[2]&&x[2]<Y))continue;seen.add(k);l.push(x)}
-    l.sort((a,b)=>(a[3]||1e9)-(b[3]||1e9));q.f=l;q.fk=key}
+    q.f=l;q.fk=key}
   const l=(q&&q.f)||[],msg=!q||q.on?Tx('Cerco gli altri giocatori di questa nazione\u2026')+(q&&q.n?' ('+nf(q.n)+')':''):q.err?Tx('Gli altri giocatori non sono raggiungibili adesso. Riprova tra poco.'):'';
   if(!l.length&&!msg)return '';const fl=flagH(o.i);
   return '<div class="grp oth">'+head(l.length)+l.slice(0,S.nzN).map(x=>{const k=nrm(x[1]);if(!SID.m[k])SID.m[k]=String(x[0]);
-    return '<button class="pr" data-pl="n:'+esc(k)+'" data-pn="'+esc(x[1])+'"><span class="rk"'+(x[3]>999?' style="font-size:calc(13px*var(--fs))"':'')+'>'+(x[3]||'\u2014')+'</span><span class="fg">'+fl+'</span><span class="pn"><div>'+esc(x[1])+'</div><small>'+esc(x[2]?Tx('nato nel {0}',x[2]):nome)+'</small></span><i class="go">\u203a</i></button>'}).join('')
+    return '<button class="pr" data-pl="n:'+esc(k)+'" data-pn="'+esc(x[1])+'"><span class="rk">\u2014</span><span class="fg">'+fl+'</span><span class="pn"><div>'+esc(x[1])+'</div><small>'+esc(fuoriT()+(x[2]?' \u00b7 '+Tx('nato nel {0}',x[2]):''))+'</small></span><i class="go">\u203a</i></button>'}).join('')
     +(l.length>S.nzN?'<div class="note"><button class="btn g" data-nzmore style="margin:0">'+Tx('Mostra altri giocatori ({0})',nf(l.length-S.nzN))+'</button></div>':'')+(msg?'<div class="note">'+msg+'</div>':'')+'</div>'}
 
 /* ================= Niente zoom, niente rotazione sui telefoni =================
